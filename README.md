@@ -198,6 +198,7 @@ npm run build
 
 ## Documentation
 
+- [Complete Connections & OAuth Guide](docs/CONNECTIONS_GUIDE.md)
 - [System Architecture](docs/ARCHITECTURE.md)
 - [Database Model (17 Entities)](docs/DATABASE.md)
 - [MCP Setup Guide](docs/MCP_SETUP.md)
