@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/common/ui.tsx","./src/layouts/applayout.tsx","./src/pages/authpage.tsx","./src/pages/mainpages.tsx","./src/pages/managementsystempages.tsx","./src/pages/workflowagentpages.tsx","./src/services/api.ts"],"version":"5.9.3"}

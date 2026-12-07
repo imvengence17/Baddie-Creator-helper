@@ -1,0 +1,35 @@
+"""BADDIE MCP Tool Catalog (23 planned tools across Core, Workflow, Developer, Productivity, Social, Approval)."""
+
+from typing import Any, Dict, List
+
+BADDIE_TOOL_CATALOG: List[Dict[str, Any]] = [
+    # CORE TOOLS (READ)
+    {"name": "baddie_get_status", "category": "core", "risk_class": "READ", "connector": "baddie_internal", "description": "Return BADDIE system health and workspace summary.", "input_schema": {"type": "object", "properties": {"workspace_id": {"type": "string"}}, "required": ["workspace_id"]}},
+    {"name": "baddie_list_connections", "category": "core", "risk_class": "READ", "connector": "baddie_internal", "description": "List all connections in the workspace.", "input_schema": {"type": "object", "properties": {"workspace_id": {"type": "string"}}, "required": ["workspace_id"]}},
+    {"name": "baddie_list_integrations", "category": "core", "risk_class": "READ", "connector": "baddie_internal", "description": "List all available BADDIE connector definitions.", "input_schema": {"type": "object", "properties": {}}},
+    {"name": "baddie_get_connection_details", "category": "core", "risk_class": "READ", "connector": "baddie_internal", "description": "Inspect a specific connection status and scopes.", "input_schema": {"type": "object", "properties": {"connection_id": {"type": "string"}}, "required": ["connection_id"]}},
+    {"name": "baddie_list_available_tools", "category": "core", "risk_class": "READ", "connector": "baddie_internal", "description": "List enabled MCP tools for the workspace.", "input_schema": {"type": "object", "properties": {"workspace_id": {"type": "string"}}, "required": ["workspace_id"]}},
+    # WORKFLOW TOOLS
+    {"name": "baddie_list_workflows", "category": "workflow", "risk_class": "READ", "connector": "baddie_internal", "description": "List workflows in the workspace.", "input_schema": {"type": "object", "properties": {"workspace_id": {"type": "string"}}, "required": ["workspace_id"]}},
+    {"name": "baddie_get_workflow", "category": "workflow", "risk_class": "READ", "connector": "baddie_internal", "description": "Get a workflow DAG definition.", "input_schema": {"type": "object", "properties": {"workflow_id": {"type": "string"}}, "required": ["workflow_id"]}},
+    {"name": "baddie_create_workflow", "category": "workflow", "risk_class": "WRITE", "connector": "baddie_internal", "description": "Create a new validated workflow DAG.", "input_schema": {"type": "object", "properties": {"workspace_id": {"type": "string"}, "name": {"type": "string"}}, "required": ["workspace_id", "name"]}},
+    {"name": "baddie_run_workflow", "category": "workflow", "risk_class": "WRITE", "connector": "baddie_internal", "description": "Trigger execution of an existing workflow.", "input_schema": {"type": "object", "properties": {"workflow_id": {"type": "string"}}, "required": ["workflow_id"]}},
+    {"name": "baddie_get_workflow_status", "category": "workflow", "risk_class": "READ", "connector": "baddie_internal", "description": "Get status of a workflow run.", "input_schema": {"type": "object", "properties": {"run_id": {"type": "string"}}, "required": ["run_id"]}},
+    # DEVELOPER TOOLS
+    {"name": "baddie_search_repositories", "category": "developer", "risk_class": "READ", "connector": "github", "description": "Search repositories via connected GitHub adapter.", "input_schema": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]}},
+    {"name": "baddie_get_repository_details", "category": "developer", "risk_class": "READ", "connector": "github", "description": "Get repository metadata via GitHub adapter.", "input_schema": {"type": "object", "properties": {"repo": {"type": "string"}}, "required": ["repo"]}},
+    {"name": "baddie_create_issue", "category": "developer", "risk_class": "WRITE", "connector": "github", "description": "Create a GitHub issue (approval-gated).", "input_schema": {"type": "object", "properties": {"repo": {"type": "string"}, "title": {"type": "string"}}, "required": ["repo", "title"]}},
+    # PRODUCTIVITY TOOLS
+    {"name": "baddie_search_documents", "category": "productivity", "risk_class": "READ", "connector": "google_drive", "description": "Search permitted documents.", "input_schema": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]}},
+    {"name": "baddie_create_document", "category": "productivity", "risk_class": "WRITE", "connector": "notion", "description": "Create a document/page (approval-gated).", "input_schema": {"type": "object", "properties": {"title": {"type": "string"}, "content": {"type": "string"}}, "required": ["title"]}},
+    {"name": "baddie_search_spreadsheets", "category": "productivity", "risk_class": "READ", "connector": "google_sheets", "description": "Search spreadsheets and ranges.", "input_schema": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]}},
+    # SOCIAL TOOLS
+    {"name": "baddie_get_account_information", "category": "social", "risk_class": "READ", "connector": "youtube", "description": "Get connected social account metadata.", "input_schema": {"type": "object", "properties": {"platform": {"type": "string"}}}},
+    {"name": "baddie_get_analytics", "category": "social", "risk_class": "READ", "connector": "youtube", "description": "Get official API analytics for connected account.", "input_schema": {"type": "object", "properties": {"platform": {"type": "string"}}}},
+    {"name": "baddie_create_content_draft", "category": "social", "risk_class": "DRAFT", "connector": "youtube", "description": "Create a social content draft without publishing.", "input_schema": {"type": "object", "properties": {"title": {"type": "string"}, "body": {"type": "string"}}, "required": ["title"]}},
+    {"name": "baddie_publish_content", "category": "social", "risk_class": "PUBLISH", "connector": "youtube", "description": "Publish content externally (strictly approval-gated).", "input_schema": {"type": "object", "properties": {"title": {"type": "string"}, "platform": {"type": "string"}}, "required": ["title", "platform"]}},
+    # APPROVAL TOOLS
+    {"name": "baddie_list_pending_approvals", "category": "approval", "risk_class": "READ", "connector": "baddie_internal", "description": "List pending approval requests.", "input_schema": {"type": "object", "properties": {"workspace_id": {"type": "string"}}, "required": ["workspace_id"]}},
+    {"name": "baddie_get_approval_status", "category": "approval", "risk_class": "READ", "connector": "baddie_internal", "description": "Check decision status of an approval request.", "input_schema": {"type": "object", "properties": {"approval_id": {"type": "string"}}, "required": ["approval_id"]}},
+    {"name": "baddie_request_approval", "category": "approval", "risk_class": "DRAFT", "connector": "baddie_internal", "description": "Submit a restricted action for human approval.", "input_schema": {"type": "object", "properties": {"action_type": {"type": "string"}, "payload": {"type": "object"}}, "required": ["action_type"]}},
+]

@@ -1,0 +1,52 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
+
+:root {
+  --bg-app: #f8fafc;
+  --bg-sidebar: #ffffff;
+  --bg-card: #ffffff;
+  --border-subtle: #e2e8f0;
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --primary: #8B5CF6;
+}
+
+html.dark {
+  --bg-app: #09090F;
+  --bg-sidebar: #10101A;
+  --bg-card: #151522;
+  --border-subtle: #29263A;
+  --text-main: #F8FAFC;
+  --text-muted: #A1A1AA;
+  --primary: #8B5CF6;
+}
+
+body {
+  background-color: var(--bg-app);
+  color: var(--text-main);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+.baddie-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.875rem;
+}
+
+.baddie-sidebar {
+  background-color: var(--bg-sidebar);
+  border-right: 1px solid var(--border-subtle);
+}
+
+.baddie-input {
+  background-color: var(--bg-app);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.5rem;
+  color: var(--text-main);
+}
+
+.baddie-input:focus {
+  outline: none;
+  border-color: #8B5CF6;
+  box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.25);
+}

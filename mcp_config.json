@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "baddie": {
+      "command": "python",
+      "args": ["-m", "app.mcp.server"],
+      "env": {
+        "BADDIE_MCP_TRANSPORT": "stdio"
+      }
+    }
+  }
+}
