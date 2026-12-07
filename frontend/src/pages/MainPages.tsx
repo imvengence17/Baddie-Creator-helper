@@ -85,6 +85,9 @@ export const ConnectPage: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('all');
   const [msg, setMsg] = useState<string | null>(null);
+  const [modalInteg, setModalInteg] = useState<any | null>(null);
+  const [apiKeyInput, setApiKeyInput] = useState('');
+  const [oauthSetupInfo, setOauthSetupInfo] = useState<string | null>(null);
 
   const { data: integrations = [] } = useQuery({
     queryKey: ['integrations'],
@@ -96,15 +99,50 @@ export const ConnectPage: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
     enabled: Boolean(workspaceId),
   });
 
-  const connect = async (providerKey: string, simulated: boolean) => {
+  const connectSimulated = async (providerKey: string) => {
     setMsg(null);
     await apiFetch('/api/v1/connections', {
       method: 'POST',
-      body: JSON.stringify({ workspace_id: workspaceId, provider_key: providerKey, use_simulated: simulated }),
+      body: JSON.stringify({ workspace_id: workspaceId, provider_key: providerKey, use_simulated: true }),
     });
     qc.invalidateQueries({ queryKey: ['connections', workspaceId] });
     qc.invalidateQueries({ queryKey: ['dashboard', workspaceId] });
-    setMsg(`Connected '${providerKey}' in ${simulated ? 'Simulated' : 'Live'} mode.`);
+    setModalInteg(null);
+    setMsg(`Connected '${providerKey}' in Simulated Dev Mode (external publishing disabled).`);
+  };
+
+  const connectWithKey = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!modalInteg || !apiKeyInput.trim()) return;
+    setMsg(null);
+    await apiFetch('/api/v1/connections', {
+      method: 'POST',
+      body: JSON.stringify({
+        workspace_id: workspaceId,
+        provider_key: modalInteg.provider_key,
+        credentials: { api_key: apiKeyInput.trim() },
+        use_simulated: false,
+      }),
+    });
+    setApiKeyInput('');
+    setModalInteg(null);
+    qc.invalidateQueries({ queryKey: ['connections', workspaceId] });
+    qc.invalidateQueries({ queryKey: ['dashboard', workspaceId] });
+    setMsg(`Connected '${modalInteg.name}' with encrypted credentials.`);
+  };
+
+  const startOAuth = async (providerKey: string) => {
+    setOauthSetupInfo(null);
+    try {
+      const res = await apiFetch<any>(`/api/v1/oauth/${providerKey}/authorize?workspace_id=${workspaceId}`);
+      if (res.configured && res.authorization_url) {
+        window.location.href = res.authorization_url;
+      } else {
+        setOauthSetupInfo(res.message || 'OAuth client credentials are not yet configured in backend/.env.');
+      }
+    } catch (err) {
+      setOauthSetupInfo((err as Error).message);
+    }
   };
 
   const testConn = async (id: string) => {
@@ -126,13 +164,63 @@ export const ConnectPage: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
   return (
     <div className="space-y-6">
       {msg && <Banner type="info" message={msg} />}
+
+      {modalInteg && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+          <Card className="w-full max-w-lg space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-semibold">Connect {modalInteg.name}</h3>
+              <button onClick={() => { setModalInteg(null); setOauthSetupInfo(null); }} className="text-xs text-zinc-400 hover:text-white cursor-pointer">Close</button>
+            </div>
+            <p className="text-xs text-zinc-400">{modalInteg.description}</p>
+            <div className="text-[11px] text-zinc-400">
+              Required scopes: <span className="text-zinc-200">{(modalInteg.required_scopes || []).join(', ') || 'None'}</span>
+            </div>
+
+            {modalInteg.auth_type === 'oauth2' && (
+              <div className="p-3.5 rounded-xl border border-[#29263A] bg-[#09090F] space-y-2.5">
+                <div className="text-xs font-semibold text-[#A78BFA]">Option 1: Official OAuth 2.0 Sign-In (Required for Publishing)</div>
+                <Button size="sm" onClick={() => startOAuth(modalInteg.provider_key)}>
+                  Sign in with {modalInteg.name}
+                </Button>
+                {oauthSetupInfo && <Banner type="info" message={oauthSetupInfo} />}
+              </div>
+            )}
+
+            <form onSubmit={connectWithKey} className="p-3.5 rounded-xl border border-[#29263A] bg-[#09090F] space-y-2.5">
+              <div className="text-xs font-semibold">
+                {modalInteg.auth_type === 'oauth2' ? 'Option 2: Paste Personal Access Token / API Key' : 'Enter API Key / Token (Encrypted at Rest)'}
+              </div>
+              <input
+                type="password"
+                required
+                value={apiKeyInput}
+                onChange={(e) => setApiKeyInput(e.target.value)}
+                placeholder={`Paste your ${modalInteg.name} API key or token...`}
+                className="baddie-input w-full px-3 py-2 text-xs"
+              />
+              <Button size="sm" type="submit" variant="secondary">Save Encrypted Credentials</Button>
+            </form>
+
+            {modalInteg.auth_type !== 'internal' && (
+              <div className="flex items-center justify-between pt-2 border-t border-[#29263A]">
+                <span className="text-[11px] text-zinc-500">Testing locally without credentials?</span>
+                <Button size="sm" variant="ghost" onClick={() => connectSimulated(modalInteg.provider_key)}>
+                  Use Simulated Dev Mode
+                </Button>
+              </div>
+            )}
+          </Card>
+        </div>
+      )}
+
       <div className="flex flex-wrap gap-3 items-center justify-between">
         <div className="relative flex-1 min-w-[220px]">
           <Search className="h-4 w-4 text-zinc-400 absolute left-3 top-2.5" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search connectors (GitHub, Drive, YouTube, Antigravity...)"
+            placeholder="Search connectors (GitHub, YouTube, Instagram, OpenAI, Gemini, Tavily...)"
             className="baddie-input w-full pl-9 pr-3 py-2 text-sm"
           />
         </div>
@@ -175,11 +263,15 @@ export const ConnectPage: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
 
               <div className="flex flex-wrap gap-2">
                 {!activeConn ? (
-                  <>
-                    <Button size="sm" onClick={() => connect(integ.provider_key, integ.auth_type !== 'internal')}>
-                      {integ.auth_type === 'internal' ? 'Connect' : 'Connect (Simulated Dev)'}
-                    </Button>
-                  </>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      if (integ.auth_type === 'internal') connectSimulated(integ.provider_key);
+                      else { setOauthSetupInfo(null); setModalInteg(integ); }
+                    }}
+                  >
+                    Connect
+                  </Button>
                 ) : (
                   <>
                     <Button size="sm" variant="secondary" onClick={() => testConn(activeConn.id)}>

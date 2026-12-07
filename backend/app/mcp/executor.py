@@ -59,7 +59,11 @@ async def execute_mcp_tool(
         raise MCPExecutionError("TOOL_NOT_ALLOWED", f"Tool '{tool_name}' is not in the agent's allowlist.", 403)
 
     # 4. Check connector & permissions (for external connectors)
-    connector_key = tool_spec["connector"]
+    connector_key = (
+        arguments.get("platform", tool_spec["connector"])
+        if tool_spec["category"] == "social" and arguments.get("platform") in ("youtube", "instagram")
+        else tool_spec["connector"]
+    )
     connector = CONNECTOR_REGISTRY.get(connector_key)
     connection: Optional[Connection] = None
     if connector_key != "baddie_internal":
@@ -82,6 +86,12 @@ async def execute_mcp_tool(
 
     # 5. Evaluate Approval Policy (PUBLISH, WRITE, DELETE require valid single-use Approval bound to action_hash)
     risk = tool_spec["risk_class"]
+    if risk == "PUBLISH" and connection and connection.is_simulated:
+        raise MCPExecutionError(
+            "SIMULATED_CANNOT_PUBLISH",
+            f"Cannot publish using a simulated '{connector_key}' connection. Connect your real account via OAuth 2.0 in the Connect page first.",
+            403,
+        )
     if risk in ("WRITE", "PUBLISH", "DELETE"):
         action_hash = compute_action_hash({"tool": tool_name, "arguments": arguments})
         if not approval_id:

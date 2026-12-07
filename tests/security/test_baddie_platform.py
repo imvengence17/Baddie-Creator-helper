@@ -102,3 +102,14 @@ async def test_baddie_security_mcp_workflow_and_approvals():
         # 9. Official FastMCP server exposes tools
         tools = await fastmcp_server.list_tools()
         assert any(t.name == "baddie_get_status" for t in tools)
+
+        # 10. OAuth authorize reports missing config honestly & simulated social connections cannot publish
+        oauth_info = (await client.get(f"/api/v1/oauth/instagram/authorize?workspace_id={ws_a}", headers=h_a)).json()
+        assert oauth_info["configured"] is False
+        assert "META_APP_ID" in oauth_info["missing_env_keys"]
+
+        ig_sim = await client.post("/api/v1/connections", headers=h_a, json={"workspace_id": ws_a, "provider_key": "instagram", "use_simulated": True})
+        assert ig_sim.status_code == 201
+        pub_sim = await client.post("/api/v1/mcp/tools/call", headers=h_a, json={"workspace_id": ws_a, "tool_name": "baddie_publish_content", "arguments": {"title": "Reel", "platform": "instagram"}})
+        assert pub_sim.status_code == 403
+        assert pub_sim.json()["detail"]["code"] == "SIMULATED_CANNOT_PUBLISH"

@@ -142,6 +142,21 @@ CONNECTOR_SPECS: List[StandardConnector] = [
         ["list_files"],
         {},
     ),
+    StandardConnector(
+        ConnectorMetadata("openai", "OpenAI", "ai", "Connect your own OpenAI API key for niche analysis, scripts, and agents.", "1.0.0", "api_key", ["llm:generate"]),
+        ["text_generation", "niche_analysis"],
+        {"text_generation": "llm:generate"},
+    ),
+    StandardConnector(
+        ConnectorMetadata("gemini", "Google Gemini", "ai", "Connect your own Gemini API key for multimodal & niche intelligence.", "1.0.0", "api_key", ["llm:generate"]),
+        ["text_generation", "multimodal_analysis"],
+        {"text_generation": "llm:generate"},
+    ),
+    StandardConnector(
+        ConnectorMetadata("tavily", "Tavily Web Search", "ai", "Connect your own Tavily API key for real-time niche & trend research.", "1.0.0", "api_key", ["search:read"]),
+        ["web_search", "trend_research"],
+        {"web_search": "search:read"},
+    ),
 ]
 
 CONNECTOR_REGISTRY: Dict[str, StandardConnector] = {c.get_metadata().provider_key: c for c in CONNECTOR_SPECS}

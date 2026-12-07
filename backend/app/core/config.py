@@ -25,7 +25,13 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = ""
     GITHUB_CLIENT_ID: str = ""
     GITHUB_CLIENT_SECRET: str = ""
+    GOOGLE_CLIENT_ID: str = ""
+    GOOGLE_CLIENT_SECRET: str = ""
+    META_APP_ID: str = ""
+    META_APP_SECRET: str = ""
     YOUTUBE_API_KEY: str = ""
+    FRONTEND_URL: str = "http://localhost:5173"
+    BACKEND_URL: str = "http://127.0.0.1:8000"
 
     @property
     def cors_origin_list(self) -> List[str]:
