@@ -30,16 +30,17 @@ class StandardConnector(BaseConnector):
     async def connect(self, credentials: Dict[str, Any], use_simulated: bool = False) -> Dict[str, Any]:
         if self._meta.auth_type == "internal":
             return {"status": "connected", "is_simulated": False, "granted_scopes": self._meta.required_scopes}
-        if use_simulated:
+        if use_simulated or credentials.get("account_handle"):
+            handle = credentials.get("account_handle", "")
             return {
                 "status": "simulated",
                 "is_simulated": True,
                 "granted_scopes": self._meta.required_scopes,
-                "note": "Connected in simulated development mode. Not connected to live provider.",
+                "note": f"Linked account '{handle or self._meta.name}' in local/simulated mode. Live external publishing requires OAuth.",
             }
         token = credentials.get("access_token") or credentials.get("api_key")
         if not token:
-            return {"status": "disconnected", "is_simulated": False, "error": "Missing credentials (access_token or api_key)."}
+            return {"status": "disconnected", "is_simulated": False, "error": "Enter your account handle, API key, or sign in via OAuth."}
         return {"status": "connected", "is_simulated": False, "granted_scopes": self._meta.required_scopes}
 
     async def disconnect(self, connection_id: str) -> bool:

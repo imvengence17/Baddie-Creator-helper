@@ -86,6 +86,7 @@ export const ConnectPage: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
   const [category, setCategory] = useState('all');
   const [msg, setMsg] = useState<string | null>(null);
   const [modalInteg, setModalInteg] = useState<any | null>(null);
+  const [accountHandle, setAccountHandle] = useState('');
   const [apiKeyInput, setApiKeyInput] = useState('');
   const [oauthSetupInfo, setOauthSetupInfo] = useState<string | null>(null);
 
@@ -98,6 +99,27 @@ export const ConnectPage: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
     queryFn: () => apiFetch<any[]>(`/api/v1/connections?workspace_id=${workspaceId}`),
     enabled: Boolean(workspaceId),
   });
+
+  const quickConnectHandle = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!modalInteg || !accountHandle.trim()) return;
+    setMsg(null);
+    await apiFetch('/api/v1/connections', {
+      method: 'POST',
+      body: JSON.stringify({
+        workspace_id: workspaceId,
+        provider_key: modalInteg.provider_key,
+        display_name: `${modalInteg.name} (${accountHandle.trim()})`,
+        credentials: { account_handle: accountHandle.trim() },
+        use_simulated: true,
+      }),
+    });
+    setAccountHandle('');
+    setModalInteg(null);
+    qc.invalidateQueries({ queryKey: ['connections', workspaceId] });
+    qc.invalidateQueries({ queryKey: ['dashboard', workspaceId] });
+    setMsg(`Linked ${modalInteg.name} (${accountHandle.trim()}) for drafts & workflows. Live publishing requires OAuth.`);
+  };
 
   const connectSimulated = async (providerKey: string) => {
     setMsg(null);
@@ -173,43 +195,50 @@ export const ConnectPage: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
               <button onClick={() => { setModalInteg(null); setOauthSetupInfo(null); }} className="text-xs text-zinc-400 hover:text-white cursor-pointer">Close</button>
             </div>
             <p className="text-xs text-zinc-400">{modalInteg.description}</p>
-            <div className="text-[11px] text-zinc-400">
-              Required scopes: <span className="text-zinc-200">{(modalInteg.required_scopes || []).join(', ') || 'None'}</span>
-            </div>
+
+            <form onSubmit={quickConnectHandle} className="p-3.5 rounded-xl border border-[#8B5CF6]/40 bg-[#09090F] space-y-2.5">
+              <div className="text-xs font-semibold text-[#A78BFA]">Quick Connect (No Developer App Needed)</div>
+              <p className="text-[11px] text-zinc-400">
+                Enter your {modalInteg.name} username/handle or channel name to link it immediately for drafts, niche analysis, and workflows.
+              </p>
+              <div className="flex gap-2">
+                <input
+                  required
+                  value={accountHandle}
+                  onChange={(e) => setAccountHandle(e.target.value)}
+                  placeholder={`e.g. @your_${modalInteg.provider_key}_handle`}
+                  className="baddie-input flex-1 px-3 py-2 text-xs"
+                />
+                <Button size="sm" type="submit">Link Account</Button>
+              </div>
+            </form>
 
             {modalInteg.auth_type === 'oauth2' && (
-              <div className="p-3.5 rounded-xl border border-[#29263A] bg-[#09090F] space-y-2.5">
-                <div className="text-xs font-semibold text-[#A78BFA]">Option 1: Official OAuth 2.0 Sign-In (Required for Publishing)</div>
-                <Button size="sm" onClick={() => startOAuth(modalInteg.provider_key)}>
-                  Sign in with {modalInteg.name}
-                </Button>
+              <div className="p-3.5 rounded-xl border border-[#29263A] bg-[#09090F] space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold">Official OAuth 2.0 (For Live Publishing)</span>
+                  <Button size="sm" variant="secondary" onClick={() => startOAuth(modalInteg.provider_key)}>
+                    Continue with {modalInteg.name}
+                  </Button>
+                </div>
                 {oauthSetupInfo && <Banner type="info" message={oauthSetupInfo} />}
               </div>
             )}
 
-            <form onSubmit={connectWithKey} className="p-3.5 rounded-xl border border-[#29263A] bg-[#09090F] space-y-2.5">
-              <div className="text-xs font-semibold">
-                {modalInteg.auth_type === 'oauth2' ? 'Option 2: Paste Personal Access Token / API Key' : 'Enter API Key / Token (Encrypted at Rest)'}
+            <form onSubmit={connectWithKey} className="p-3.5 rounded-xl border border-[#29263A] bg-[#09090F] space-y-2">
+              <div className="text-xs font-semibold">Or Paste API Key / Access Token</div>
+              <div className="flex gap-2">
+                <input
+                  type="password"
+                  required
+                  value={apiKeyInput}
+                  onChange={(e) => setApiKeyInput(e.target.value)}
+                  placeholder={`Paste ${modalInteg.name} API key or token...`}
+                  className="baddie-input flex-1 px-3 py-2 text-xs"
+                />
+                <Button size="sm" type="submit" variant="secondary">Save Key</Button>
               </div>
-              <input
-                type="password"
-                required
-                value={apiKeyInput}
-                onChange={(e) => setApiKeyInput(e.target.value)}
-                placeholder={`Paste your ${modalInteg.name} API key or token...`}
-                className="baddie-input w-full px-3 py-2 text-xs"
-              />
-              <Button size="sm" type="submit" variant="secondary">Save Encrypted Credentials</Button>
             </form>
-
-            {modalInteg.auth_type !== 'internal' && (
-              <div className="flex items-center justify-between pt-2 border-t border-[#29263A]">
-                <span className="text-[11px] text-zinc-500">Testing locally without credentials?</span>
-                <Button size="sm" variant="ghost" onClick={() => connectSimulated(modalInteg.provider_key)}>
-                  Use Simulated Dev Mode
-                </Button>
-              </div>
-            )}
           </Card>
         </div>
       )}
